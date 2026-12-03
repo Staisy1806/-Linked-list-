@@ -1,0 +1,223 @@
+Базова структура вузла, яка використовується в усіх задачах:
+
+
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+
+
+1. Об’єднати два відсортовані списки
+
+Ідея: Створюємо фіктивний початковий вузол (dummy) і вказівник tail. Порівнюємо поточні вузли обох списків, приєднуємо менший до tail і зсуваємо відповідний вказівник. Залишок непустого списку приєднуємо в кінці.
+
+Час: $O(n + m)$, Пам'ять: $O(1)$
+
+
+def mergeTwoLists(list1: ListNode, list2: ListNode) -> ListNode:
+    dummy = ListNode()
+    tail = dummy
+
+    while list1 and list2:
+        if list1.val < list2.val:
+            tail.next = list1
+            list1 = list1.next
+        else:
+            tail.next = list2
+            list2 = list2.next
+        tail = tail.next
+
+    tail.next = list1 if list1 else list2
+    return dummy.next
+
+
+2. Видалити дублікати з відсортованого списку
+
+Ідея: Оскільки список відсортований, дублікати стоять поруч. Якщо значення поточного вузла дорівнює значенню наступного, перенаправляємо `curr.next` через один вузол (`curr.next.next`).
+
+Час: $O(n)$, Пам'ять: $O(1)$
+
+def deleteDuplicates(head: ListNode) -> ListNode:
+    curr = head
+    while curr and curr.next:
+        if curr.val == curr.next.val:
+            curr.next = curr.next.next
+        else:
+            curr = curr.next
+    return head
+
+
+ 3. Цикл пов’язаного списку
+
+Ідея: Алгоритм «заєць та черепаха» (Флойда). Повільний вказівник (`slow`) робить 1 крок, швидкий (`fast`) — 2 кроки. Якщо є цикл, вони обов'язково зустрінуться.
+
+Час: $O(n)$, Пам'ять: $O(1)$
+
+
+def hasCycle(head: ListNode) -> bool:
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        if slow == fast:
+            return True
+    return False
+
+
+ 4. Перевпорядкувати список
+
+Ідея:
+
+1. Знайти середину списку за допомогою `slow` та `fast`.
+2. Розвернути другу половину списку.
+3. Почергово злити першу і розвернуту другу половини.
+
+Час: $O(n)$, Пам'ять: $O(1)$
+
+
+def reorderList(head: ListNode) -> None:
+    if not head or not head.next:
+        return
+
+    # 1. Знаходимо середину
+    slow, fast = head, head.next
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+
+    # 2. Розвертаємо другу половину
+    second = slow.next
+    slow.next = None
+    prev = None
+    while second:
+        nxt = second.next
+        second.next = prev
+        prev = second
+        second = nxt
+
+    # 3. Зливаємо дві половини
+    first, second = head, prev
+    while second:
+        tmp1, tmp2 = first.next, second.next
+        first.next = second
+        second.next = tmp1
+        first, second = tmp1, tmp2
+
+5. Видалити вузол у зв’язаному списку
+
+Ідея: Оскільки доступу до попереднього вузла немає, копіюємо значення з наступного вузла (`node.next`) у поточний `node`, а потім видаляємо наступний вузол.
+
+Час: $O(1)$, Пам'ять: $O(1)$
+
+
+def deleteNode(node: ListNode) -> None:
+    node.val = node.next.val
+    node.next = node.next.next
+
+
+ 6. Подвоїти число, представлене у вигляді зв’язаного списку
+
+Ідея: Перенос розряду при множенні на 2 можливий лише тоді, коли цифра наступного вузла $\ge 5$ (бо $5 \times 2 = 10$). Проходимо зліва направо: подвоюємо поточну цифру за модулем 10 і додаємо `1`, якщо наступний вузол $\ge 5$. Якщо перший вузол $> 4$, додаємо новий вузол `1` на початок.
+
+Час: $O(n)$, Пам'ять: $O(1)$
+
+
+def doubleIt(head: ListNode) -> ListNode:
+    if head.val > 4:
+        head = ListNode(0, head)
+
+    curr = head
+    while curr:
+        curr.val = (curr.val * 2) % 10
+        if curr.next and curr.next.val > 4:
+            curr.val += 1
+        curr = curr.next
+
+    return head
+
+
+
+ 7. Об’єднати k відсортованих списків
+
+Ідея: Використовуємо мін-купу (`heapq`), щоб за $O(\log k)$ діставати найменший поточний вузол серед усіх $k$ списків, приєднувати його до результату та класти в купу наступний вузол цього списку.
+
+Час: $O(N \log k)$, де $N$ — загальна кількість вузлів, Пам'ять: $O(k)$
+
+
+import heapq
+
+def mergeKLists(lists: list[ListNode]) -> ListNode:
+    min_heap = []
+    for i, node in enumerate(lists):
+        if node:
+            heapq.heappush(min_heap, (node.val, i, node))
+
+    dummy = ListNode()
+    tail = dummy
+
+    while min_heap:
+        val, i, node = heapq.heappop(min_heap)
+        tail.next = node
+        tail = tail.next
+        if node.next:
+            heapq.heappush(min_heap, (node.next.val, i, node.next))
+
+    return dummy.next
+ 
+
+ 8. Розвернути вузли в k-групі
+
+Ідея: Відраховуємо $k$ вузлів від поточного місця. Якщо їх вистачає — розвертаємо цю групу на місці і зшиваємо з попередньою та наступною частинами списку. Якщо менше $k$ — залишаємо без змін.
+
+Час: $O(n)$, Пам'ять: $O(1)$
+
+
+def reverseKGroup(head: ListNode, k: int) -> ListNode:
+    dummy = ListNode(0, head)
+    group_prev = dummy
+
+    while True:
+        kth = group_prev
+        for _ in range(k):
+            kth = kth.next
+            if not kth:
+                return dummy.next
+
+        group_next = kth.next
+        prev, curr = kth.next, group_prev.next
+
+        while curr != group_next:
+            tmp = curr.next
+            curr.next = prev
+            prev = curr
+            curr = tmp
+
+        tmp = group_prev.next
+        group_prev.next = kth
+        group_prev = tmp
+
+
+ 9. Розділити список
+
+Ідея: Створюємо два окремі списки: `left` (для елементів $< x$) та `right` (для елементів $\ge x$). Проходимо по вихідному списку, розподіляючи вузли, після чого з'єднуємо кінець `left` з початком `right` і обнуляємо хвіст `right`.
+
+Час: $O(n)$, Пам'ять: $O(1)$
+
+
+def partition(head: ListNode, x: int) -> ListNode:
+    left_dummy = ListNode()
+    right_dummy = ListNode()
+    left, right = left_dummy, right_dummy
+
+    while head:
+        if head.val < x:
+            left.next = head
+            left = left.next
+        else:
+            right.next = head
+            right = right.next
+        head = head.next
+
+    right.next = None
+    left.next = right_dummy.next
+    return left_dummy.next
